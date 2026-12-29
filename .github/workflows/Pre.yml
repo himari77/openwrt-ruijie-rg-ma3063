@@ -1,0 +1,75 @@
+name: Preflight RG-MA3063
+
+on:
+  workflow_dispatch:
+
+env:
+  TZ: Asia/Jakarta
+
+concurrency:
+  group: ${{ github.workflow }}-preflight-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+
+      - name: Install minimal dependencies
+        run: |
+          sudo apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=20
+          sudo apt-get install -y --no-install-recommends \
+            build-essential flex bison g++ gawk gettext git \
+            libelf-dev libncurses-dev libssl-dev python3 \
+            rsync unzip zlib1g-dev file wget
+
+      - name: Check source metadata & recent patches
+        run: |
+          set -euo pipefail
+          echo "=== Recent git commits ==="
+          git log -n 8 --oneline || true
+
+          echo "=== package-metadata.pl variant/provides handling ==="
+          grep -nE "PROVIDES|VARIANT|smallbuffers|parse_package_metadata" scripts/package-metadata.pl | head -n 60 || true
+
+          echo "=== mac80211 ath11k patches ==="
+          ls -la package/kernel/mac80211/patches/ath11k/ 2>/dev/null || true
+
+      - name: Feeds update & remove weechat
+        run: |
+          set -euo pipefail
+          ./scripts/feeds update -a
+          rm -rf feeds/packages/net/weechat feeds/luci/applications/luci-app-weechat \
+                 feeds/packages.tmp/info/.packageinfo-net_weechat \
+                 feeds/luci.tmp/info/.packageinfo-applications_luci-app-weechat \
+                 package/feeds/packages/weechat package/feeds/luci/luci-app-weechat
+          ./scripts/feeds install -a -p base || true
+          ./scripts/feeds install -a -p luci || true
+          rm -rf feeds/packages/net/weechat feeds/luci/applications/luci-app-weechat \
+                 package/feeds/packages/weechat package/feeds/luci/luci-app-weechat
+
+      - name: Defconfig & dump ath11k cycle
+        run: |
+          set -euo pipefail
+          cat > .config <<'EOF'
+          CONFIG_TARGET_qualcommax=y
+          CONFIG_TARGET_qualcommax_ipq50xx=y
+          CONFIG_TARGET_qualcommax_ipq50xx_DEVICE_ruijie_rg-ma3063=y
+          CONFIG_PACKAGE_luci=y
+          CONFIG_PACKAGE_kmod-ath11k-ahb=y
+          EOF
+
+          rm -rf tmp/.config-package.in tmp/.packageinfo
+          make defconfig 2>&1 | tee defconfig.log || true
+
+          echo "=== Recursive dependency lines ==="
+          grep -n -C 3 "recursive dependency detected" defconfig.log || true
+
+          echo "=== ath11k in tmp/.config-package.in ==="
+          grep -n -C 8 "PACKAGE_kmod-ath11k-ahb\|PACKAGE_kmod-ath11k-pci" tmp/.config-package.in | head -n 120 || true
