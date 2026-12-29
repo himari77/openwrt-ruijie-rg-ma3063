@@ -53,7 +53,7 @@ define Device/ruijie_rg-ma3063
 	$(call Device/UbiFit)
 	DEVICE_VENDOR := Ruijie
 	DEVICE_MODEL := RG-MA3063
-	DEVICE_DTS_CONFIG := config@mp02.1
+	DEVICE_DTS_CONFIG := config@mp03.5-c1
 	SOC := ipq5018
 	BLOCKSIZE := 128k
 	PAGESIZE := 2048
@@ -61,7 +61,8 @@ define Device/ruijie_rg-ma3063
 	NAND_SIZE := 128m
 	DEVICE_PACKAGES := kmod-ath11k-smallbuffers \
 		ath11k-firmware-ipq5018-qcn6122 \
-		ipq-wifi-ruijie_rg-ma3063
+		ipq-wifi-ruijie_rg-ma3063 \
+		kmod-dsa-realtek-mdio
 endef
 TARGET_DEVICES += ruijie_rg-ma3063
 
