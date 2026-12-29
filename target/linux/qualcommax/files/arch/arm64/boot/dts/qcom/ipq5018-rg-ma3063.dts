@@ -20,7 +20,7 @@
 		led-failsafe = &led_red;
 		led-running = &led_green;
 		led-upgrade = &led_red;
-		label-mac-device = <&dp1>;
+		label-mac-device = <&dp2>;
 	};
 
 	chosen {
@@ -116,6 +116,8 @@
 		compatible = "spi-nand";
 		reg = <0>;
 		nand-ecc-engine = <&qpic_nand>;
+		nand-ecc-strength = <4>;
+		nand-ecc-step-size = <512>;
 		nand-bus-width = <8>;
 
 		partitions {
@@ -147,11 +149,7 @@
 	switch_mac_mode = <MAC_MODE_SGMII_CHANNEL0>;
 
 	qcom,port_phyinfo {
-		port@0 {
-			port_id = <1>;
-			mdiobus = <&mdio0>;
-			phy_address = <7>;
-		};
+		/delete-node/ port@0;
 
 		port@1 {
 			port_id = <2>;
@@ -163,32 +161,19 @@
 };
 
 &dp1 {
-	status = "okay";
-
-	label = "wan";
-
-	nvmem-cells = <&hw_mac_addr 0>;
-	nvmem-cell-names = "mac-address";
+	status = "disabled";
 };
 
 &dp2 {
 	status = "okay";
 
-	nvmem-cells = <&hw_mac_addr 1>;
+	nvmem-cells = <&hw_mac_addr 0>;
 	nvmem-cell-names = "mac-address";
 
 	fixed-link {
 		speed = <1000>;
 		full-duplex;
 	};
-};
-
-&mdio0 {
-	status = "okay";
-};
-
-&ge_phy {
-	qcom,dac-preset-short-cable;
 };
 
 &mdio1 {
@@ -200,29 +185,9 @@
 	reset-delay-us = <10000>;
 	reset-post-delay-us = <150000>;
 
-	qca8337_0: ethernet-phy@0 {
-		reg = <0>;
-	};
-
-	qca8337_1: ethernet-phy@1 {
-		reg = <1>;
-	};
-
-	qca8337_2: ethernet-phy@2 {
-		reg = <2>;
-	};
-
-	qca8337_3: ethernet-phy@3 {
-		reg = <3>;
-	};
-
-	qca8337_4: ethernet-phy@4 {
-		reg = <4>;
-	};
-
-	switch1: ethernet-switch@17 {
-		compatible = "qca,qca8337";
-		reg = <17>;
+	switch1: ethernet-switch@29 {
+		compatible = "realtek,rtl8365mb";
+		reg = <29>;
 		#address-cells = <1>;
 		#size-cells = <0>;
 
@@ -230,29 +195,31 @@
 			#address-cells = <1>;
 			#size-cells = <0>;
 
+			port@0 {
+				reg = <0>;
+				label = "lan1";
+			};
+
 			port@1 {
 				reg = <1>;
-				label = "lan3";
-				phy-handle = <&qca8337_0>;
+				label = "lan2";
 			};
 
 			port@2 {
 				reg = <2>;
-				label = "lan2";
-				phy-handle = <&qca8337_1>;
+				label = "lan3";
 			};
 
 			port@3 {
 				reg = <3>;
-				label = "lan1";
-				phy-handle = <&qca8337_2>;
+				label = "lan4";
 			};
 
 			port@6 {
 				reg = <6>;
-				phy-mode = "sgmii";
+				label = "cpu";
 				ethernet = <&dp2>;
-				qca,sgmii-enable-pll;
+				phy-mode = "sgmii";
 
 				fixed-link {
 					speed = <1000>;
@@ -329,6 +296,7 @@
 
 &q6v5_wcss {
 	status = "okay";
+	boot-args = <0x2 4 2 18 0 0>;
 };
 
 &wifi {
